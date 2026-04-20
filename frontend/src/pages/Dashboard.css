@@ -1,6 +1,6 @@
 /* Main Dashboard background */
-.dashboard {
-  background-color: #0f1624;
+.dashboard-container {
+  background-color: #0f172a!important;
   color: #ffffff;
   padding: 30px;
   font-family: 'Segoe UI', sans-serif !important;

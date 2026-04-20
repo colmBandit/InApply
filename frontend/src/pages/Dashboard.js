@@ -64,7 +64,7 @@ const Dashboard = () => {
   const offers = jobs.filter((job) => job.status === "Offer").length;
 
   return (
-    <div className="dashboard">
+    <div className="dashboard-container">
       {/* Header */}
       <div className="dashboard-header">
         <h2>Welcome, {user?.firstName || "User"}</h2>
@@ -119,7 +119,7 @@ const Dashboard = () => {
         {/* Recent Applications */}
         <div className="recent-jobs">
           <h4>Recent Job Applications</h4>
-          {jobs.slice(0, 4).map((job) => (
+          {jobs.slice(0, 7).map((job) => (
             <div key={job._id} className="recent-job">
               <p className="job-title">{job.jobTitle}</p>
               <p className="company">{job.companyName}</p>

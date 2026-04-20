@@ -2,11 +2,21 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { Button, Form, Table, Container, Modal } from "react-bootstrap";
-import "./JobDashboard.css"; // Import the CSS file
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faFile, faUpload, faPen, faTrash } from "@fortawesome/free-solid-svg-icons";
+import {
+  faFile,
+  faUpload,
+  faPen,
+  faTrash,
+  faEye,
+  faDownload,
+  faArrowLeft,
+} from "@fortawesome/free-solid-svg-icons";
+import "./JobDashboard.css";
 
 const JobDashboard = () => {
+  const navigate = useNavigate();
+
   const [jobs, setJobs] = useState([]);
   const [editJob, setEditJob] = useState(null);
   const [formData, setFormData] = useState({
@@ -26,9 +36,7 @@ const JobDashboard = () => {
   const [resumes, setResumes] = useState([]);
   const [selectedResume, setSelectedResume] = useState(null);
   const [showResumeModal, setShowResumeModal] = useState(false);
-
-
-  const navigate = useNavigate();
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
 
   useEffect(() => {
     fetchJobs();
@@ -51,9 +59,7 @@ const JobDashboard = () => {
     try {
       const token = localStorage.getItem("token");
       const response = await fetch("http://localhost:5000/api/upload/resumes", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
       });
       const data = await response.json();
       setResumes(data);
@@ -81,20 +87,17 @@ const JobDashboard = () => {
       alert("Please select a file first!");
       return;
     }
-
     const formData = new FormData();
     formData.append("file", file);
 
     try {
       setUploading(true);
-
       const token = localStorage.getItem("token");
       if (!token) {
         alert("Authentication token missing. Please log in again.");
         setUploading(false);
         return;
       }
-
       const res = await axios.post(
         "http://localhost:5000/api/upload/upload",
         formData,
@@ -105,10 +108,9 @@ const JobDashboard = () => {
           },
         }
       );
-
       setFileUrl(res.data.fileUrl);
       alert("File uploaded successfully!");
-      fetchResumes(); // Refresh the resumes list
+      fetchResumes();
     } catch (error) {
       console.error("Upload error:", error);
       alert("File upload failed! Please check your authentication.");
@@ -177,6 +179,7 @@ const JobDashboard = () => {
   };
 
   const handleDeleteJob = async (jobId) => {
+    if (!window.confirm("Are you sure you want to delete this job?")) return;
     try {
       const token = localStorage.getItem("token");
       await axios.delete(`http://localhost:5000/api/jobs/${jobId}`, {
@@ -189,6 +192,20 @@ const JobDashboard = () => {
     }
   };
 
+  const handleDeleteResume = async (resumeId) => {
+    if (!window.confirm("Are you sure you want to delete this resume?")) return;
+    try {
+      const token = localStorage.getItem("token");
+      await axios.delete(`http://localhost:5000/api/upload/resumes/${resumeId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      alert("Resume deleted successfully!");
+      fetchResumes();
+    } catch (error) {
+      console.error("Error deleting resume:", error);
+    }
+  };
+
   const filteredJobs = jobs.filter((job) => {
     const matchesSearch =
       job.jobTitle.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -198,167 +215,241 @@ const JobDashboard = () => {
   });
 
   return (
-    <Container className="mt-4">
-      <div className="d-flex justify-content-between mb-3">
-        <h2>Job Application Tracker</h2>
-        <Button variant="success" onClick={() => setShowAddModal(true)}>
-          <FontAwesomeIcon icon={faFile} className="icon" />
-          + Add Job
-        </Button>
-      </div>
-
-      <div className="search-filter-wrapper">
-        <Form.Control
-          type="text"
-          placeholder="Search by job title or company..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-50 me-2"
-        />
-        <Form.Select
-          value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value)}
-        >
-          <option value="All">All</option>
-          <option value="Applied">Applied</option>
-          <option value="Interview">Interview</option>
-          <option value="Rejected">Rejected</option>
-          <option value="Offer">Offer</option>
-          <option value="Saved">Saved</option>
-        </Form.Select>
-      </div>
-
-      <div
-        className="drop-zone"
-        onDrop={handleDrop}
-        onDragOver={handleDragOver}
+    <Container className="dashboard-container">
+      {/* Floating Back to Dashboard button */}
+      <Button
+        className="back-to-dashboard-btn"
+        onClick={() => navigate("/dashboard")} // Adjust your route here
+        aria-label="Back to Dashboard"
+        title="Back to Dashboard"
       >
-        <h5>Upload your resume</h5>
-        <p>Drag and drop your resume here</p>
-        <input
-          type="file"
-          id="fileInput"
-          onChange={handleFileChange}
-          style={{ display: "none" }}
-        />
-        <div className="button-group">
-          <label htmlFor="fileInput" className="custom-upload-button">
-            <FontAwesomeIcon icon={faFile} className="icon" />
-            Browse files
-          </label>
-          <Button
-            variant="primary"
-            className="ms-2"
-            onClick={handleUpload}
-            disabled={uploading}
+        <FontAwesomeIcon icon={faArrowLeft} size="lg" />
+      </Button>
+
+      <h2 className="dashboard-title">Job Application Tracker</h2>
+
+      <div className="dashboard-grid">
+        {/* Resume Upload Card */}
+        <div className="dashboard-card resume-card">
+          <div
+            className="drop-zone"
+            onDrop={handleDrop}
+            onDragOver={handleDragOver}
           >
-            <FontAwesomeIcon icon={faUpload} className="icon" />
-            {uploading ? "Uploading..." : "Upload File"}
-          </Button>
-        </div>
-        {file && <p>Selected file: {file.name}</p>}
-        {fileUrl && (
-          <div className="mt-2">
-            <p>File uploaded successfully!</p>
-            <a href={fileUrl} target="_blank" rel="noopener noreferrer">
-              View File
-            </a>
+            <h5>Upload your resume</h5>
+            <p>Drag and drop your resume here</p>
+            <input
+              type="file"
+              id="fileInput"
+              onChange={handleFileChange}
+              style={{ display: "none" }}
+            />
+            <div className="button-group">
+              <label htmlFor="fileInput" className="custom-upload-button">
+                <FontAwesomeIcon icon={faFile} className="icon" />
+                Browse files
+              </label>
+              <Button
+                variant="primary"
+                className="ms-2"
+                onClick={handleUpload}
+                disabled={uploading}
+              >
+                <FontAwesomeIcon icon={faUpload} className="icon" />
+                {uploading ? "Uploading..." : "Upload File"}
+              </Button>
+            </div>
+            {file && <p>Selected file: {file.name}</p>}
+            {fileUrl && (
+              <div className="mt-2">
+                <p>File uploaded successfully!</p>
+                <a href={fileUrl} target="_blank" rel="noopener noreferrer">
+                  View File
+                </a>
+              </div>
+            )}
           </div>
-        )}
+
+          <h3 className="mt-4">Uploaded Resumes</h3>
+          <Table striped bordered hover className="resume-table">
+            <thead>
+              <tr>
+                <th>File Name</th>
+                <th>Date</th>
+                <th>View CV</th>
+                <th>View Details</th>
+                <th>Download</th>
+                <th>Delete</th>
+              </tr>
+            </thead>
+            <tbody>
+              {resumes.length > 0 ? (
+                resumes.map((resume) => (
+                  <tr key={resume._id}>
+                    <td>
+                      <a
+                        href={resume.fileUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: "#7ea3ff", textDecoration: "none" }}
+                      >
+                        <FontAwesomeIcon icon={faFile} className="me-2" />
+                        {/* Show actual uploaded file name */}
+                        {resume.originalname || resume.fileName || "Resume"}
+                      </a>
+                    </td>
+                    <td>{new Date(resume.createdAt).toLocaleDateString()}</td>
+                    <td>
+                      <Button
+                        variant="outline-light"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedResume(resume);
+                          setShowResumeModal(true);
+                        }}
+                      >
+                        <FontAwesomeIcon icon={faEye} className="me-1" />
+                        View CV
+                      </Button>
+                    </td>
+                    <td>
+                      <Button
+                        variant="outline-light"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedResume(resume);
+                          setShowDetailsModal(true);
+                        }}
+                      >
+                        View Details
+                      </Button>
+                    </td>
+                    <td>
+                      <a
+                        href={resume.fileUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-outline-light btn-sm"
+                        download
+                      >
+                        <FontAwesomeIcon icon={faDownload} className="me-1" />
+                        Download
+                      </a>
+                    </td>
+                    <td>
+                      <Button
+                        variant="link"
+                        size="sm"
+                        onClick={() => handleDeleteResume(resume._id)}
+                        style={{ color: "#e85d75" }}
+                      >
+                        <FontAwesomeIcon icon={faTrash} />
+                      </Button>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="6" className="text-center">
+                    No resumes uploaded yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </Table>
+        </div>
+
+        {/* Job Tracker Card */}
+        <div className="dashboard-card jobs-card">
+          <div className="d-flex justify-content-between mb-3">
+            <h3>My Job Applications</h3>
+            <Button variant="success" onClick={() => setShowAddModal(true)}>
+              <FontAwesomeIcon icon={faFile} className="icon" />
+              + Add Job
+            </Button>
+          </div>
+          <div className="search-filter-wrapper mb-3">
+            <Form.Control
+              type="text"
+              placeholder="Search by job title or company..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-50 me-2"
+            />
+            <Form.Select
+              value={filterStatus}
+              onChange={(e) => setFilterStatus(e.target.value)}
+            >
+              <option value="All">All</option>
+              <option value="Applied">Applied</option>
+              <option value="Interview">Interview</option>
+              <option value="Rejected">Rejected</option>
+              <option value="Offer">Offer</option>
+              <option value="Saved">Saved</option>
+            </Form.Select>
+          </div>
+          <Table striped bordered hover className="job-table">
+            <thead>
+              <tr>
+                <th>Job Title</th>
+                <th>Company</th>
+                <th>Status</th>
+                <th>Interview Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredJobs.length > 0 ? (
+                filteredJobs.map((job) => (
+                  <tr key={job._id}>
+                    <td>{job.jobTitle}</td>
+                    <td>{job.companyName}</td>
+                    <td>{job.status}</td>
+                    <td>
+                      {job.interviewDate
+                        ? new Date(job.interviewDate).toDateString()
+                        : "N/A"}
+                    </td>
+                    <td>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() => handleEditClick(job)}
+                        className="me-2"
+                      >
+                        <FontAwesomeIcon icon={faPen} className="icon" />
+                        Edit
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={() => handleDeleteJob(job._id)}
+                      >
+                        <FontAwesomeIcon icon={faTrash} className="icon" />
+                        Delete
+                      </Button>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="5" className="text-center">
+                    No job applications yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </Table>
+        </div>
       </div>
 
-      <h3>Uploaded Resumes</h3>
-      <table className="table table-striped">
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>View</th>
-            <th>Download</th>
-          </tr>
-        </thead>
-        <tbody>
-          {resumes.map((resume) => (
-            <tr key={resume._id}>
-              <td>{new Date(resume.createdAt).toLocaleDateString()}</td>
-              <td>
-                <button
-                  className="btn btn-primary btn-sm"
-                  onClick={() => {
-                    setSelectedResume(resume);
-                    setShowResumeModal(true);
-                  }}
-                >
-                  View
-                </button>
-              </td>
-              <td>
-                <a href={resume.fileUrl} target="_blank" rel="noopener noreferrer">
-                  Download
-                </a>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <Table striped bordered hover className="job-table">
-        <thead>
-          <tr>
-            <th>Job Title</th>
-            <th>Company</th>
-            <th>Status</th>
-            <th>Interview Date</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {filteredJobs.length > 0 ? (
-            filteredJobs.map((job) => (
-              <tr key={job._id}>
-                <td>{job.jobTitle}</td>
-                <td>{job.companyName}</td>
-                <td>{job.status}</td>
-                <td>
-                  {job.interviewDate
-                    ? new Date(job.interviewDate).toDateString()
-                    : "N/A"}
-                </td>
-                <td>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => handleEditClick(job)}
-                  >
-                    <FontAwesomeIcon icon={faPen} className="icon" />
-                    Edit
-                  </Button>{" "}
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    onClick={() => handleDeleteJob(job._id)}
-                  >
-                    <FontAwesomeIcon icon={faTrash} className="icon" />
-                    Delete
-                  </Button>
-                </td>
-              </tr>
-            ))
-          ) : (
-            <tr>
-              <td colSpan="5" className="text-center">
-                No job applications yet.
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </Table>
-
+      {/* Add Job Modal */}
       <Modal show={showAddModal} onHide={() => setShowAddModal(false)}>
         <Modal.Header closeButton>
           <Modal.Title>Add Job Application</Modal.Title>
         </Modal.Header>
         <Modal.Body>
-        <Form onSubmit={handleAddJob}>
+          <Form onSubmit={handleAddJob}>
             <Form.Group className="mb-3">
               <Form.Label>Job Title</Form.Label>
               <Form.Control
@@ -371,7 +462,7 @@ const JobDashboard = () => {
                 required
               />
             </Form.Group>
-            <Form.Group className="b-3">
+            <Form.Group className="mb-3">
               <Form.Label>Company Name</Form.Label>
               <Form.Control
                 type="text"
@@ -429,6 +520,7 @@ const JobDashboard = () => {
         </Modal.Body>
       </Modal>
 
+      {/* Edit Job Modal */}
       <Modal show={showModal} onHide={() => setShowModal(false)}>
         <Modal.Header closeButton>
           <Modal.Title>Edit Job Application</Modal.Title>
@@ -492,7 +584,7 @@ const JobDashboard = () => {
               <Form.Control
                 type="date"
                 name="interviewDate"
-                value="formData.interviewDate"
+                value={formData.interviewDate}
                 onChange={(e) =>
                   setFormData({ ...formData, interviewDate: e.target.value })
                 }
@@ -505,11 +597,8 @@ const JobDashboard = () => {
         </Modal.Body>
       </Modal>
 
-      <Modal
-        show={showResumeModal}
-        onHide={() => setShowResumeModal(false)}
-        size="lg"
-      >
+      {/* Resume View Modal */}
+      <Modal show={showResumeModal} onHide={() => setShowResumeModal(false)} size="lg">
         <Modal.Header closeButton>
           <Modal.Title>Resume Preview</Modal.Title>
         </Modal.Header>
@@ -524,19 +613,39 @@ const JobDashboard = () => {
             />
           )}
         </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={() => setShowResumeModal(false)}>
-            Close
-          </Button>
-        </Modal.Footer>
       </Modal>
-      {/* Floating Back to Dashboard Button */}
-      <div className="floating-button">
-      <Button variant="dark" onClick={() => navigate("/dashboard")}>
-        Back to Dashboard
-      </Button>
-      </div>
+
+      {/* Resume Details Modal */}
+      <Modal show={showDetailsModal} onHide={() => setShowDetailsModal(false)}>
+        <Modal.Header closeButton>
+          <Modal.Title>Resume Details</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          {selectedResume ? (
+            <>
+              <p>
+                <strong>File Name:</strong>{" "}
+                {selectedResume.originalname || selectedResume.fileName}
+              </p>
+              {/* Replace these with actual extracted details from your backend */}
+              <p>
+                <strong>Full Name:</strong>{" "}
+                {selectedResume.extracted?.fullName || "-"}
+              </p>
+              <p>
+                <strong>Email:</strong> {selectedResume.extracted?.email || "-"}
+              </p>
+              <p>
+                <strong>Phone:</strong> {selectedResume.extracted?.phone || "-"}
+              </p>
+            </>
+          ) : (
+            <p>No details available.</p>
+          )}
+        </Modal.Body>
+      </Modal>
     </Container>
   );
 };
+
 export default JobDashboard;

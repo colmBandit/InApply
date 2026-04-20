@@ -1,6 +1,5 @@
 import React from "react";
-import { Bar, Pie } from "react-chartjs-2";
-import { Card, Container, Row, Col } from "react-bootstrap";
+import { Bar, Doughnut } from "react-chartjs-2";
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -23,30 +22,31 @@ ChartJS.register(
 );
 
 const AnalyticsCharts = ({ jobs }) => {
+  const newApplications = jobs.length;
   const interviewsScheduled = jobs.filter((job) => job.interviewDate).length;
-  const archivedApplications = jobs.filter((job) => job.status === "Archived").length;
   const offers = jobs.filter((job) => job.status === "Offer").length;
 
   const barData = {
-    labels: ["Interviews Scheduled", "Archived Applications", "Offers"],
+    labels: ["New Applications", "Interviews", "Offers"],
     datasets: [
       {
-        label: "Applications Overview",
-        data: [interviewsScheduled, archivedApplications, offers],
-        backgroundColor: ["#007bff", "#6c757d", "#28a745"],
+        label: "Applications",
+        data: [newApplications, interviewsScheduled, offers],
+        backgroundColor: "#00cfff",
         borderRadius: 6,
       },
     ],
   };
 
-  const pieData = {
-    labels: ["Interviews Scheduled", "Archived", "Offers"],
+  const doughnutData = {
+    labels: ["New", "Interviews", "Offers"],
     datasets: [
       {
-        data: [interviewsScheduled, archivedApplications, offers],
-        backgroundColor: ["#007bff", "#6c757d", "#28a745"],
-        borderColor: "#fff",
-        borderWidth: 2,
+        data: [newApplications, interviewsScheduled, offers],
+        backgroundColor: ["#00cfff", "#44cc44", "#ffaa33"],
+        borderColor: "#1c1f2e",
+        borderWidth: 4,
+        cutout: "65%", // Creates the donut hole
       },
     ],
   };
@@ -54,41 +54,54 @@ const AnalyticsCharts = ({ jobs }) => {
   const chartOptions = {
     responsive: true,
     maintainAspectRatio: false,
-    animation: {
-      duration: 1500,
-      easing: "easeInOutQuart",
+    plugins: {
+      legend: {
+        position: "bottom",
+        labels: {
+          color: "#ffffff",
+        },
+      },
     },
-    plugins: { legend: { position: "bottom" } },
     scales: {
       y: {
         beginAtZero: true,
-        ticks: { stepSize: 1 },
+        ticks: {
+          color: "#ffffff",
+        },
+        grid: {
+          color: "#333333",
+        },
+      },
+      x: {
+        ticks: {
+          color: "#ffffff",
+        },
+        grid: {
+          color: "#333333",
+        },
       },
     },
   };
 
   return (
-    <Container className="analytics-chart-container">
-      <h3 className="text-center mb-4">Analytics Overview</h3>
-      <Row>
-        <Col md={6}>
-          <Card className="mb-4 p-3 shadow-sm chart-card">
-            <h5 className="mb-3">Applications Overview</h5>
-            <div className="chart-wrapper" style={{ height: "300px" }}>
-              <Bar data={barData} options={chartOptions} />
-            </div>
-          </Card>
-        </Col>
-        <Col md={6}>
-          <Card className="mb-4 p-3 shadow-sm chart-card">
-            <h5 className="mb-3">Applications Breakdown</h5>
-            <div className="chart-wrapper" style={{ height: "300px" }}>
-              <Pie data={pieData} options={chartOptions} />
-            </div>
-          </Card>
-        </Col>
-      </Row>
-    </Container>
+    <div
+      style={{
+        backgroundColor: "#1e2235",
+        padding: "20px",
+        borderRadius: "10px",
+        marginTop: "20px",
+      }}
+    >
+      <h3 style={{ color: "#ffffff", marginBottom: "20px" }}>Analytics Overview</h3>
+      <div style={{ display: "flex", gap: "20px", flexWrap: "wrap" }}>
+        <div style={{ flex: 1, minWidth: "300px", height: "300px" }}>
+          <Bar data={barData} options={chartOptions} />
+        </div>
+        <div style={{ flex: 1, minWidth: "300px", height: "300px" }}>
+          <Doughnut data={doughnutData} options={chartOptions} />
+        </div>
+      </div>
+    </div>
   );
 };
 
